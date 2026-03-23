@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Omkar AI · Study Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: radial-gradient(circle at 20% 30%, #0a0c12, #030507);
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      color: #eef2ff;
+      min-height: 100vh;
+      line-height: 1.4;
+    }
+
+    /* glassmorphic containers */
+    .glass-card {
+      background: rgba(18, 22, 32, 0.65);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(72, 85, 106, 0.35);
+      border-radius: 2rem;
+      box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(255, 255, 255, 0.05) inset;
+      transition: transform 0.2s ease, border-color 0.2s;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(99, 112, 138, 0.6);
+    }
+
+    .btn-primary {
+      background: linear-gradient(105deg, #3b82f6 0%, #2563eb 100%);
+      border: none;
+      padding: 12px 24px;
+      font-weight: 600;
+      font-size: 1rem;
+      border-radius: 2rem;
+      color: white;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+      font-family: inherit;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      background: linear-gradient(105deg, #4f8eff, #2b6ef0);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid rgba(255,255,240,0.2);
+      padding: 8px 18px;
+      border-radius: 2rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #cbd5e6;
+    }
+
+    .btn-outline:hover {
+      background: rgba(255,255,255,0.05);
+      border-color: #3b82f6;
+      color: white;
+    }
+
+    input {
+      background: rgba(12, 16, 24, 0.8);
+      border: 1px solid rgba(72, 85, 106, 0.5);
+      padding: 14px 18px;
+      border-radius: 1.75rem;
+      font-size: 1rem;
+      color: #f0f3fa;
+      font-family: inherit;
+      transition: all 0.2s;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+      margin-top: 2rem;
+    }
+
+    .stat-card {
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .progress-ring {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      margin: 0.5rem 0;
+    }
+
+    .subject-badge {
+      background: rgba(59,130,246,0.18);
+      border-radius: 2rem;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(59,130,246,0.3);
+    }
+
+    .streak-fire {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.9rem;
+      font-weight: 700;
+    }
+
+    .weak-tag {
+      background: rgba(239, 68, 68, 0.2);
+      padding: 6px 14px;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      border-left: 3px solid #f97316;
+    }
+
+    .recommend-item {
+      background: rgba(255,255,245,0.03);
+      padding: 10px 14px;
+      border-radius: 1.2rem;
+      margin: 8px 0;
+      font-size: 0.9rem;
+    }
+
+    h1, h2, h3 {
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .logo {
+      font-size: 1.7rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #e0e7ff, #a5b4fc);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+
+    .fade-in {
+      animation: fadeIn 0.35s ease-out;
+    }
+
+    hr {
+      border-color: rgba(255,255,255,0.08);
+      margin: 1rem 0;
+    }
+  </style>
+</head>
+<body>
+<div id="app" class="container"></div>
+
+<script>
+  // ---------- FRONTEND STATE & API ----------
+  const API_BASE = '/api';
+  let authToken = localStorage.getItem('omkar_token') || null;
+  let currentView = authToken ? 'dashboard' : 'login';
+
+  // helper fetch with token
+  async function apiFetch(endpoint, options = {}) {
+    const headers = {
+      'Content-Type': 'application/json',
+      ...options.headers
+    };
+    if (authToken) {
+      headers['Authorization'] = `Bearer ${authToken}`;
+    }
+    const response = await fetch(`${API_BASE}${endpoint}`, {
+      ...options,
+      headers
+    });
+    if (response.status === 401) {
+      // token invalid or expired
+      authToken = null;
+      localStorage.removeItem('omkar_token');
+      currentView = 'login';
+      renderApp();
+      throw new Error('Unauthorized');
+    }
+    return response;
+  }
+
+  // login request
+  async function handleLogin(username, password) {
+    try {
+      const res = await fetch(`${API_BASE}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Login failed');
+      authToken = data.token;
+      localStorage.setItem('omkar_token', authToken);
+      currentView = 'dashboard';
+      renderApp();
+    } catch (err) {
+      alert(`Login error: ${err.message}`);
+    }
+  }
+
+  async function handleLogout() {
+    authToken = null;
+    localStorage.removeItem('omkar_token');
+    currentView = 'login';
+    renderApp();
+  }
+
+  // Dashboard data loader
+  let dashboardCache = null;
+  async function fetchDashboardData() {
+    if (!authToken) return null;
+    try {
+      const res = await apiFetch('/dashboard');
+      if (!res.ok) {
+        if (res.status === 401) return null;
+        throw new Error('Failed to fetch dashboard');
+      }
+      const data = await res.json();
+      dashboardCache = data;
+      return data;
+    } catch (err) {
+      console.warn(err);
+      return null;
+    }
+  }
+
+  // ---------- UI Components (pure rendering) ----------
+  function LoginView() {
+    const container = document.createElement('div');
+    container.className = 'fade-in';
+    container.style.maxWidth = '460px';
+    container.style.margin = '10vh auto 0';
+    
+    container.innerHTML = `
+      <div class="glass-card" style="padding: 2.5rem 2rem; text-align: center;">
+        <div class="logo" style="font-size: 2.2rem; margin-bottom: 0.5rem;">Omkar AI</div>
+        <p style="color: #a0afc7; margin-bottom: 2rem;">intelligent study companion</p>
+        <form id="loginForm">
+          <div style="margin-bottom: 1.2rem;">
+            <input type="text" id="username" placeholder="Username" autocomplete="off" style="width: 100%;" />
+          </div>
+          <div style="margin-bottom: 1.8rem;">
+            <input type="password" id="password" placeholder="Password" style="width: 100%;" />
+          </div>
+          <button type="submit" class="btn-primary" style="width: 100%;">Sign in →</button>
+        </form>
+        <p style="font-size: 0.8rem; margin-top: 1.8rem; color: #7c8aa5;">Demo: any username / password → try "student" / "learn"</p>
+      </div>
+    `;
+    const form = container.querySelector('#loginForm');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const username = container.querySelector('#username').value.trim();
+      const password = container.querySelector('#password').value.trim();
+      if (username && password) handleLogin(username, password);
+      else alert('Enter username/password');
+    });
+    return container;
+  }
+
+  function DashboardView(dashboardData) {
+    if (!dashboardData) {
+      const errorDiv = document.createElement('div');
+      errorDiv.className = 'glass-card';
+      errorDiv.style.padding = '2rem';
+      errorDiv.innerHTML = `<p>⚠️ Unable to load dashboard. <button class="btn-outline" id="retryBtn">Retry</button></p>`;
+      errorDiv.querySelector('#retryBtn')?.addEventListener('click', () => renderApp());
+      return errorDiv;
+    }
+
+    const { progress, streak, weakTopics, recommendations, subjects } = dashboardData;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'fade-in';
+    
+    // header
+    const header = document.createElement('div');
+    header.style.display = 'flex';
+    header.style.justifyContent = 'space-between';
+    header.style.alignItems = 'center';
+    header.style.marginBottom = '1rem';
+    header.style.flexWrap = 'wrap';
+    header.innerHTML = `
+      <div>
+        <div class="logo" style="font-size: 1.9rem;">Omkar AI</div>
+        <p style="color: #9ca9bf;">Your personalized study cockpit</p>
+      </div>
+      <button id="logoutBtn" class="btn-outline">Logout →</button>
+    `;
+    wrapper.appendChild(header);
+    
+    // grid metrics
+    const grid = document.createElement('div');
+    grid.className = 'dashboard-grid';
+    
+    // Study progress card with radial indicator
+    const progressCard = document.createElement('div');
+    progressCard.className = 'glass-card stat-card';
+    const circleDeg = (progress / 100) * 360;
+    progressCard.innerHTML = `
+      <h3 style="font-weight: 500; font-size: 1.2rem;">📊 Overall Progress</h3>
+      <div class="progress-ring">
+        <div style="position: relative; width: 110px; height: 110px;">
+          <svg viewBox="0 0 100 100" style="transform: rotate(-90deg); width: 100%; height: 100%;">
+            <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(72,85,106,0.4)" stroke-width="8" />
+            <circle cx="50" cy="50" r="44" fill="none" stroke="#3b82f6" stroke-width="8" stroke-dasharray="${2 * Math.PI * 44}" stroke-dashoffset="${2 * Math.PI * 44 * (1 - progress/100)}" stroke-linecap="round" />
+          </svg>
+          <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 1.8rem; font-weight: 700;">${progress}%</div>
+        </div>
+      </div>
+      <p style="color: #b9c2d4;">Completed lessons & quizzes</p>
+    `;
+    grid.appendChild(progressCard);
+    
+    // Streak card
+    const streakCard = document.createElement('div');
+    streakCard.className = 'glass-card stat-card';
+    streakCard.innerHTML = `
+      <h3 style="font-weight: 500;">🔥 Study Streak</h3>
+      <div class="streak-fire">
+        <span style="font-size: 2rem;">🔥</span> ${streak} days
+      </div>
+      <p>Keep the momentum — +${Math.min(streak+2, 45)} XP tomorrow</p>
+    `;
+    grid.appendChild(streakCard);
+    
+    // Weak topics card
+    const weakCard = document.createElement('div');
+    weakCard.className = 'glass-card stat-card';
+    weakCard.innerHTML = `<h3 style="font-weight: 500;">⚠️ Weak Topics</h3><div id="weakList"></div>`;
+    const weakContainer = weakCard.querySelector('#weakList');
+    weakTopics.forEach(topic => {
+      const tag = document.createElement('div');
+      tag.className = 'weak-tag';
+      tag.innerText = topic;
+      tag.style.marginBottom = '0.5rem';
+      weakContainer.appendChild(tag);
+    });
+    if(weakTopics.length === 0) weakContainer.innerHTML = '<p style="color:#a0afc7;">✨ Nothing critical! Keep shining.</p>';
+    grid.appendChild(weakCard);
+    
+    // Recommended actions card
+    const recCard = document.createElement('div');
+    recCard.className = 'glass-card stat-card';
+    recCard.innerHTML = `<h3 style="font-weight: 500;">🎯 Recommended Actions</h3><div id="recList"></div>`;
+    const recListDiv = recCard.querySelector('#recList');
+    recommendations.forEach(rec => {
+      const recItem = document.createElement('div');
+      recItem.className = 'recommend-item';
+      recItem.innerHTML = `📌 ${rec}`;
+      recListDiv.appendChild(recItem);
+    });
+    grid.appendChild(recCard);
+    
+    wrapper.appendChild(grid);
+    
+    // Subject list - premium card
+    const subjectSection = document.createElement('div');
+    subjectSection.className = 'glass-card';
+    subjectSection.style.marginTop = '1.8rem';
+    subjectSection.style.padding = '1.5rem';
+    subjectSection.innerHTML = `<h3 style="margin-bottom: 1.2rem;">📚 Subjects & Progress</h3><div id="subjectGrid" style="display: flex; flex-wrap: wrap; gap: 0.8rem;"></div>`;
+    const subjGrid = subjectSection.querySelector('#subjectGrid');
+    subjects.forEach(sub => {
+      const pill = document.createElement('div');
+      pill.className = 'subject-badge';
+      pill.style.display = 'flex';
+      pill.style.alignItems = 'center';
+      pill.style.gap = '8px';
+      pill.innerHTML = `<span>${sub.name}</span><span style="background:#2563eb40; padding:2px 8px; border-radius: 30px;">${sub.progress}%</span>`;
+      subjGrid.appendChild(pill);
+    });
+    wrapper.appendChild(subjectSection);
+    
+    // extra AI insight
+    const insightDiv = document.createElement('div');
+    insightDiv.className = 'glass-card';
+    insightDiv.style.marginTop = '1.5rem';
+    insightDiv.style.padding = '1rem 1.5rem';
+    insightDiv.style.display = 'flex';
+    insightDiv.style.alignItems = 'center';
+    insightDiv.style.justifyContent = 'space-between';
+    insightDiv.style.flexWrap = 'wrap';
+    insightDiv.innerHTML = `
+      <span style="font-weight: 500;">🧠 AI tutor insight</span>
+      <span style="color: #94a3b8;">"Focus on ${weakTopics[0] || 'math fundamentals'} this week → +15% efficiency"</span>
+    `;
+    wrapper.appendChild(insightDiv);
+    
+    // logout handler
+    wrapper.querySelector('#logoutBtn')?.addEventListener('click', () => handleLogout());
+    return wrapper;
+  }
+  
+  async function renderApp() {
+    const appRoot = document.getElementById('app');
+    if (!appRoot) return;
+    if (currentView === 'login') {
+      appRoot.innerHTML = '';
+      appRoot.appendChild(LoginView());
+    } else if (currentView === 'dashboard') {
+      appRoot.innerHTML = '<div style="display: flex; justify-content: center; padding: 3rem;"><div class="glass-card" style="padding: 1.5rem;">Loading your dashboard... ⚡</div></div>';
+      const data = await fetchDashboardData();
+      if (!data && authToken) {
+        // maybe token invalid
+        if (!authToken) {
+          currentView = 'login';
+          renderApp();
+          return;
+        }
+        appRoot.innerHTML = '';
+        const errorBox = document.createElement('div');
+        errorBox.className = 'glass-card';
+        errorBox.style.padding = '2rem';
+        errorBox.innerHTML = '<p>Session expired. Please login again.</p><button class="btn-outline" id="relogBtn">Login</button>';
+        errorBox.querySelector('#relogBtn')?.addEventListener('click', () => {
+          authToken = null;
+          localStorage.removeItem('omkar_token');
+          currentView = 'login';
+          renderApp();
+        });
+        appRoot.appendChild(errorBox);
+        return;
+      }
+      if (data) {
+        appRoot.innerHTML = '';
+        appRoot.appendChild(DashboardView(data));
+      } else {
+        appRoot.innerHTML = '<div class="glass-card" style="padding: 2rem;">⚠️ Could not load dashboard. <button class="btn-outline" onclick="location.reload()">Retry</button></div>';
+      }
+    }
+  }
+  
+  // initial render & check token auto redirect
+  renderApp();
+</script>
+</body>
+</html>
